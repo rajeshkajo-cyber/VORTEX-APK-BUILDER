@@ -1,4 +1,3 @@
-
 name: Auto Build APK
 
 on:
@@ -28,7 +27,9 @@ jobs:
           java-version: '17'
 
       - name: Install Android SDK
-        uses: android-actions/setup-android@v3
+        uses: android-actions/setup-android@v4
+        with:
+          packages: "platform-tools"
 
       - name: Install Android platform
         run: sdkmanager 'platforms;android-34' 'build-tools;34.0.0'
@@ -42,17 +43,11 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test -f project.zip || {
-            echo 'Upload project.zip'
-            exit 1
-          }
+          test -f project.zip || { echo 'Upload project.zip to the repository root'; exit 1; }
           mkdir -p source
           unzip -q project.zip -d source
           SETTINGS=$(find source -type f \( -name settings.gradle -o -name settings.gradle.kts \) | head -n 1)
-          test -n "$SETTINGS" || {
-            echo 'Android Gradle project not found'
-            exit 1
-          }
+          test -n "$SETTINGS" || { echo 'No settings.gradle found. The ZIP must contain Android source code.'; exit 1; }
           echo "PROJECT_DIR=$(dirname "$SETTINGS")" >> "$GITHUB_ENV"
 
       - name: Build debug APK
